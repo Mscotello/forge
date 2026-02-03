@@ -19,6 +19,16 @@ func FindRoot() (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+// CurrentBranch returns the current git branch name.
+func CurrentBranch() (string, error) {
+	cmd := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD")
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("getting current branch: %w", err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
 // WorktreeAdd creates a new worktree.
 // If newBranch is true, creates a new branch with the given name.
 // Otherwise, checks out the existing branch.

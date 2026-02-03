@@ -13,6 +13,35 @@ Built with Cobra for extensibility.
 - `forge wt list` - List all worktrees
 - `forge wt init` - Create .forge.yaml config template
 
+### Feature Tracking (`forge feature`)
+- `forge feature init <name>` - Initialize a new feature (auto-detects git branch)
+- `forge feature status` - Show current feature/phase status
+- `forge feature list` - List all features across worktrees
+- `forge feature close` - Mark feature as complete
+- `forge feature branch [name]` - Show or set the feature branch
+- `forge feature phase add <name>` - Add new phase
+- `forge feature phase set <n>` - Set current phase
+- `forge feature phase status <n> <status>` - Update phase status (pending/in_progress/review/merged)
+- `forge feature phase desc <n> <description>` - Update phase description
+- `forge feature phase show <n>` - Show phase details including description
+- `forge feature pr link <phase> <url>` - Link PR to phase
+
+#### Writing Phase Descriptions
+Phase descriptions should be self-contained implementation plans that allow an agent to work without additional context. Include:
+- Files to create/modify
+- Step-by-step implementation plan
+- Code patterns or snippets
+- Test/verification steps
+
+### MCP Server (`forge mcp`)
+- `forge mcp serve` - Start MCP server on stdin/stdout
+- `forge mcp usage` - Show detailed MCP tool documentation
+- `forge mcp build` - Build the Docker image
+- `forge mcp start` - Start MCP server in Docker container
+- `forge mcp stop` - Stop the MCP server container
+- `forge mcp restart` - Rebuild and restart the container
+- `forge mcp logs` - Show container logs
+
 ## Development
 
 ### Build
