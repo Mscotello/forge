@@ -11,6 +11,8 @@ import (
 // callTool dispatches a tool call to the appropriate handler.
 func (s *Server) callTool(name string, args map[string]any) (CallToolResult, error) {
 	switch name {
+	case "forge_help":
+		return s.handleForgeHelp(args)
 	case "feature_list":
 		return s.handleFeatureList(args)
 	case "feature_status":
@@ -45,6 +47,82 @@ func getString(args map[string]any, key string) string {
 		}
 	}
 	return ""
+}
+
+const forgeHelpDoc = `# Forge Feature Tracking
+
+Track multi-phase feature development with phases and PR links.
+
+## Available Tools
+
+- forge_help - This documentation
+- feature_list - List all features (filter by status: active, completed, archived)
+- feature_status - Get feature details as JSON
+- feature_doc - Get feature overview as markdown
+- feature_init - Initialize a new feature
+- feature_close - Mark feature as completed
+- feature_archive - Archive a completed feature
+- phase_list - List phases for a feature
+- phase_add - Add a new phase
+- phase_update - Update phase status (pending, in_progress, review, merged)
+- phase_doc - Get phase details as markdown
+- pr_link - Link a PR to a phase
+
+## Writing Good Phase Descriptions
+
+Phase descriptions should enable agents to implement the phase WITHOUT additional context.
+This is critical for maintaining continuity across sessions.
+
+### What to Include
+
+1. **Files to create/modify** - Include full paths
+2. **Step-by-step implementation plan** - Numbered steps
+3. **Code patterns or signatures** - Function names, types, interfaces
+4. **Dependencies** - What must be complete from earlier phases
+5. **Test/verification steps** - How to verify the phase works
+
+### Example Phase Description
+
+` + "```" + `markdown
+### Files to modify:
+- internal/auth/jwt.go - Add ValidateToken function
+- cmd/server.go - Add auth middleware to router
+
+### Implementation:
+1. Create ValidateToken(token string) (*Claims, error)
+2. Create AuthMiddleware using ValidateToken
+3. Wire middleware into router before protected routes
+
+### Dependencies:
+- Phase 1 must be complete (user model exists)
+
+### Test:
+go test ./internal/auth/...
+curl -H "Authorization: Bearer <token>" localhost:8080/api/protected
+` + "```" + `
+
+### Tips
+
+- Write as if explaining to someone unfamiliar with the codebase
+- Include enough detail that you could implement it with no memory of previous work
+- Use markdown formatting for readability
+- Reference specific function/type names where possible
+
+## Workflow
+
+1. Initialize: feature_init with name, worktree_path, git_root
+2. Add phases: phase_add with detailed descriptions
+3. Work on phase: phase_update status to "in_progress"
+4. Create PR: pr_link to associate PR with phase
+5. After merge: phase_update status to "merged"
+6. Complete: feature_close when all phases done
+7. Archive: feature_archive to hide from default list
+`
+
+func (s *Server) handleForgeHelp(args map[string]any) (CallToolResult, error) {
+	return CallToolResult{
+		Content: []ContentBlock{TextContent(forgeHelpDoc)},
+	}, nil
 }
 
 func (s *Server) handleFeatureList(args map[string]any) (CallToolResult, error) {

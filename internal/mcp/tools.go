@@ -4,6 +4,14 @@ package mcp
 func (s *Server) defineTools() []Tool {
 	return []Tool{
 		{
+			Name:        "forge_help",
+			Description: "Get usage documentation for forge feature tracking tools, including best practices for writing phase descriptions",
+			InputSchema: JSONSchema{
+				Type:       "object",
+				Properties: map[string]Property{},
+			},
+		},
+		{
 			Name:        "feature_list",
 			Description: "List all tracked features across all worktrees",
 			InputSchema: JSONSchema{
