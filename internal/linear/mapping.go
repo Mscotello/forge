@@ -22,41 +22,21 @@ var linearTypeToPhaseStatus = map[string]feature.PhaseStatus{
 }
 
 // FeatureToProjectInput converts a forge Feature to a Linear ProjectCreateInput.
-func FeatureToProjectInput(f *feature.Feature, teamIDs []string) ProjectCreateInput {
-	state := "planned"
-	switch f.Status {
-	case feature.FeatureStatusActive:
-		state = "started"
-	case feature.FeatureStatusCompleted:
-		state = "completed"
-	case feature.FeatureStatusArchived:
-		state = "completed"
-	}
-
+func FeatureToProjectInput(f *feature.Feature, teamID, userID string) ProjectCreateInput {
 	return ProjectCreateInput{
 		Name:        f.Name,
+		TeamIDs:     []string{teamID},
 		Description: f.Description,
-		TeamIDs:     teamIDs,
-		State:       state,
+		LeadID:      userID,
+		MemberIDs:   []string{userID},
 	}
 }
 
 // FeatureToProjectUpdateInput converts a forge Feature to a Linear ProjectUpdateInput.
 func FeatureToProjectUpdateInput(f *feature.Feature) ProjectUpdateInput {
-	state := "planned"
-	switch f.Status {
-	case feature.FeatureStatusActive:
-		state = "started"
-	case feature.FeatureStatusCompleted:
-		state = "completed"
-	case feature.FeatureStatusArchived:
-		state = "completed"
-	}
-
 	return ProjectUpdateInput{
 		Name:        f.Name,
 		Description: f.Description,
-		State:       state,
 	}
 }
 

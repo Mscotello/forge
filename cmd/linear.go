@@ -70,12 +70,13 @@ var linearEnableCmd = &cobra.Command{
 var linearSyncCmd = &cobra.Command{
 	Use:   "sync",
 	Short: "Sync feature to Linear",
-	Long: `Sync the current feature to Linear.
+	Long: `Sync a feature to Linear.
 
 Creates a Linear project if not linked, and syncs all phases as issues.
-Use --all to sync all active features.`,
-	Example: `  forge linear sync       # Sync current feature
-  forge linear sync --all # Sync all active features`,
+Use --name to sync a specific feature, or --all for all active features.`,
+	Example: `  forge linear sync                          # Sync current feature
+  forge linear sync --name my-feature        # Sync by name
+  forge linear sync --all                    # Sync all active features`,
 	Args: cobra.NoArgs,
 	RunE: runLinearSync,
 }
@@ -109,6 +110,7 @@ var linearOpenCmd = &cobra.Command{
 
 var linearAPIKey string
 var linearSyncAll bool
+var linearSyncName string
 
 func init() {
 	rootCmd.AddCommand(linearCmd)
@@ -125,6 +127,7 @@ func init() {
 
 	linearAuthCmd.Flags().StringVar(&linearAPIKey, "key", "", "Linear API key")
 	linearSyncCmd.Flags().BoolVar(&linearSyncAll, "all", false, "Sync all active features")
+	linearSyncCmd.Flags().StringVarP(&linearSyncName, "name", "n", "", "Feature name to sync")
 }
 
 func runLinearAuth(cmd *cobra.Command, args []string) error {
@@ -354,6 +357,16 @@ func runLinearSync(cmd *cobra.Command, args []string) error {
 		for i := range list {
 			features = append(features, &list[i])
 		}
+	} else if linearSyncName != "" {
+		// Sync feature by name
+		f, err := db.GetByName(linearSyncName)
+		if err != nil {
+			return fmt.Errorf("getting feature: %w", err)
+		}
+		if f == nil {
+			return fmt.Errorf("feature not found: %s", linearSyncName)
+		}
+		features = append(features, f)
 	} else {
 		// Sync current feature only
 		cwd, err := os.Getwd()

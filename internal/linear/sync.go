@@ -162,7 +162,7 @@ func (s *Syncer) SyncFeature(ctx context.Context, f *feature.Feature) (*SyncResu
 
 // createProject creates a new Linear project for a feature.
 func (s *Syncer) createProject(ctx context.Context, f *feature.Feature) (*Project, error) {
-	input := FeatureToProjectInput(f, []string{s.teamID})
+	input := FeatureToProjectInput(f, s.teamID, s.userID)
 
 	project, err := s.client.CreateProject(ctx, input)
 	if err != nil {

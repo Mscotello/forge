@@ -109,16 +109,21 @@ type WorkflowStateConnection struct {
 // ProjectCreateInput represents input for creating a project.
 type ProjectCreateInput struct {
 	Name        string   `json:"name"`
-	Description string   `json:"description,omitempty"`
 	TeamIDs     []string `json:"teamIds"`
-	State       string   `json:"state,omitempty"`
+	Description string   `json:"description,omitempty"`
+	LeadID      string   `json:"leadId,omitempty"`
+	MemberIDs   []string `json:"memberIds,omitempty"`
+	Priority    int      `json:"priority,omitempty"`
+	StatusID    string   `json:"statusId,omitempty"`
 }
 
 // ProjectUpdateInput represents input for updating a project.
 type ProjectUpdateInput struct {
-	Name        string `json:"name,omitempty"`
-	Description string `json:"description,omitempty"`
-	State       string `json:"state,omitempty"`
+	Name        string   `json:"name,omitempty"`
+	Description string   `json:"description,omitempty"`
+	StatusID    string   `json:"statusId,omitempty"`
+	LeadID      string   `json:"leadId,omitempty"`
+	MemberIDs   []string `json:"memberIds,omitempty"`
 }
 
 // IssueCreateInput represents input for creating an issue.
