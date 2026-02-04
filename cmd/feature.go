@@ -200,6 +200,60 @@ var prLinkCmd = &cobra.Command{
 	RunE:    runPRLink,
 }
 
+var noteCmd = &cobra.Command{
+	Use:   "note",
+	Short: "Manage feature notes",
+	Long: `Add and view notes for the current feature.
+
+Notes capture context, learnings, and decisions during development.
+They sync to Linear as project comments when using 'forge linear sync'.`,
+}
+
+var noteAddCmd = &cobra.Command{
+	Use:   "add <text>",
+	Short: "Add a note to the current feature",
+	Long: `Add a note to capture context, learnings, or decisions.
+
+Categories help organize notes:
+  - context (default): Background information, requirements
+  - learning: Things discovered during implementation
+  - claude-md: Content to add to CLAUDE.md
+  - decision: Architectural/design decisions`,
+	Example: `  forge feature note add "Initial exploration complete"
+  forge feature note add -c learning "Found that X uses Y pattern"
+  forge feature note add -c decision "Using strategy pattern for extraction"`,
+	Args: cobra.ExactArgs(1),
+	RunE: runNoteAdd,
+}
+
+var noteListCmd = &cobra.Command{
+	Use:   "list",
+	Short: "List notes for the current feature",
+	Long:  `Display all notes for the feature in the current worktree.`,
+	Args:  cobra.NoArgs,
+	RunE:  runNoteList,
+}
+
+var noteShowCmd = &cobra.Command{
+	Use:     "show <id>",
+	Short:   "Show a specific note",
+	Long:    `Display the full content of a note by ID.`,
+	Example: `  forge feature note show 5`,
+	Args:    cobra.ExactArgs(1),
+	RunE:    runNoteShow,
+}
+
+var noteRmCmd = &cobra.Command{
+	Use:     "rm <id>",
+	Short:   "Delete a note",
+	Long:    `Delete a note by ID.`,
+	Example: `  forge feature note rm 5`,
+	Args:    cobra.ExactArgs(1),
+	RunE:    runNoteRm,
+}
+
+var noteCategory string
+
 func init() {
 	rootCmd.AddCommand(featureCmd)
 
@@ -212,6 +266,7 @@ func init() {
 	featureCmd.AddCommand(featureDescCmd)
 	featureCmd.AddCommand(phaseCmd)
 	featureCmd.AddCommand(prCmd)
+	featureCmd.AddCommand(noteCmd)
 
 	phaseCmd.AddCommand(phaseAddCmd)
 	phaseCmd.AddCommand(phaseSetCmd)
@@ -221,7 +276,13 @@ func init() {
 
 	prCmd.AddCommand(prLinkCmd)
 
+	noteCmd.AddCommand(noteAddCmd)
+	noteCmd.AddCommand(noteListCmd)
+	noteCmd.AddCommand(noteShowCmd)
+	noteCmd.AddCommand(noteRmCmd)
+
 	featureInitCmd.Flags().StringVarP(&featureDescription, "description", "d", "", "Feature description")
+	noteAddCmd.Flags().StringVarP(&noteCategory, "category", "c", "context", "Note category (context, learning, claude-md, decision)")
 	featureListCmd.Flags().StringVarP(&featureListStatus, "status", "s", "", "Filter by status (active, completed, archived)")
 	phaseAddCmd.Flags().StringVarP(&featureDescription, "description", "d", "", "Phase description")
 }
@@ -725,5 +786,129 @@ func runPRLink(cmd *cobra.Command, args []string) error {
 	}
 
 	fmt.Fprintf(os.Stderr, "Linked PR #%d to phase %d\n", pr.PRNumber, phaseNum)
+	return nil
+}
+
+func runNoteAdd(cmd *cobra.Command, args []string) error {
+	content := args[0]
+
+	// Validate category
+	category := feature.NoteCategory(noteCategory)
+	switch category {
+	case feature.NoteCategoryContext, feature.NoteCategoryLearning, feature.NoteCategoryClaudeMD, feature.NoteCategoryDecision:
+		// valid
+	default:
+		return fmt.Errorf("invalid category %q (valid: context, learning, claude-md, decision)", noteCategory)
+	}
+
+	db, err := openDB()
+	if err != nil {
+		return fmt.Errorf("opening database: %w", err)
+	}
+	defer db.Close()
+
+	f, err := getCurrentFeature(db)
+	if err != nil {
+		return err
+	}
+
+	note := &feature.Note{
+		FeatureID: f.ID,
+		Content:   content,
+		Category:  category,
+	}
+	if err := db.AddNote(note); err != nil {
+		return fmt.Errorf("adding note: %w", err)
+	}
+
+	fmt.Fprintf(os.Stderr, "Added note #%d [%s]\n", note.ID, category)
+	fmt.Printf("%d\n", note.ID)
+	return nil
+}
+
+func runNoteList(cmd *cobra.Command, args []string) error {
+	db, err := openDB()
+	if err != nil {
+		return fmt.Errorf("opening database: %w", err)
+	}
+	defer db.Close()
+
+	f, err := getCurrentFeature(db)
+	if err != nil {
+		return err
+	}
+
+	notes, err := db.ListNotes(f.ID)
+	if err != nil {
+		return fmt.Errorf("listing notes: %w", err)
+	}
+
+	if len(notes) == 0 {
+		fmt.Println("No notes found.")
+		return nil
+	}
+
+	for _, n := range notes {
+		// Truncate content for display
+		content := n.Content
+		if len(content) > 60 {
+			content = content[:57] + "..."
+		}
+		syncMarker := ""
+		if n.LinearCommentID != "" {
+			syncMarker = " [synced]"
+		}
+		fmt.Printf("#%-4d [%-10s] %s%s\n", n.ID, n.Category, content, syncMarker)
+	}
+
+	return nil
+}
+
+func runNoteShow(cmd *cobra.Command, args []string) error {
+	noteID, err := strconv.ParseInt(args[0], 10, 64)
+	if err != nil {
+		return fmt.Errorf("invalid note ID: %w", err)
+	}
+
+	db, err := openDB()
+	if err != nil {
+		return fmt.Errorf("opening database: %w", err)
+	}
+	defer db.Close()
+
+	note, err := db.GetNote(noteID)
+	if err != nil {
+		return fmt.Errorf("getting note: %w", err)
+	}
+
+	fmt.Printf("Note #%d\n", note.ID)
+	fmt.Printf("Category: %s\n", note.Category)
+	fmt.Printf("Created:  %s\n", note.CreatedAt.Format("2006-01-02 15:04"))
+	if note.LinearCommentID != "" {
+		fmt.Printf("Linear:   synced\n")
+	}
+	fmt.Println()
+	fmt.Println(note.Content)
+
+	return nil
+}
+
+func runNoteRm(cmd *cobra.Command, args []string) error {
+	noteID, err := strconv.ParseInt(args[0], 10, 64)
+	if err != nil {
+		return fmt.Errorf("invalid note ID: %w", err)
+	}
+
+	db, err := openDB()
+	if err != nil {
+		return fmt.Errorf("opening database: %w", err)
+	}
+	defer db.Close()
+
+	if err := db.DeleteNote(noteID); err != nil {
+		return fmt.Errorf("deleting note: %w", err)
+	}
+
+	fmt.Fprintf(os.Stderr, "Deleted note #%d\n", noteID)
 	return nil
 }
