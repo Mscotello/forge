@@ -124,5 +124,18 @@ func (db *DB) migrate() error {
 	db.conn.Exec(`ALTER TABLE phases ADD COLUMN linear_issue_id TEXT NOT NULL DEFAULT ''`)
 	db.conn.Exec(`ALTER TABLE phases ADD COLUMN linear_synced INTEGER NOT NULL DEFAULT 0`)
 
+	// Create notes table
+	db.conn.Exec(`CREATE TABLE IF NOT EXISTS notes (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		feature_id INTEGER NOT NULL,
+		content TEXT NOT NULL,
+		category TEXT NOT NULL DEFAULT 'context',
+		linear_comment_id TEXT NOT NULL DEFAULT '',
+		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+		FOREIGN KEY (feature_id) REFERENCES features(id) ON DELETE CASCADE
+	)`)
+	db.conn.Exec(`CREATE INDEX IF NOT EXISTS idx_notes_feature ON notes(feature_id)`)
+
 	return nil
 }

@@ -30,6 +30,16 @@ const (
 	PRStatusClosed PRStatus = "closed"
 )
 
+// NoteCategory represents the category of a note.
+type NoteCategory string
+
+const (
+	NoteCategoryContext  NoteCategory = "context"   // Background information, requirements
+	NoteCategoryLearning NoteCategory = "learning"  // Things discovered during implementation
+	NoteCategoryClaudeMD NoteCategory = "claude-md" // Content to add to CLAUDE.md
+	NoteCategoryDecision NoteCategory = "decision"  // Architectural/design decisions
+)
+
 // Feature represents a multi-phase feature being tracked.
 type Feature struct {
 	ID           int64         `json:"id"`
@@ -87,4 +97,15 @@ type FeatureWithPhases struct {
 type PhaseWithPRs struct {
 	Phase Phase `json:"phase"`
 	PRs   []PR  `json:"prs"`
+}
+
+// Note represents a note attached to a feature for context/learnings.
+type Note struct {
+	ID              int64        `json:"id"`
+	FeatureID       int64        `json:"feature_id"`
+	Content         string       `json:"content"`
+	Category        NoteCategory `json:"category"`
+	LinearCommentID string       `json:"linear_comment_id,omitempty"`
+	CreatedAt       time.Time    `json:"created_at"`
+	UpdatedAt       time.Time    `json:"updated_at"`
 }
