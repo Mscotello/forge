@@ -161,7 +161,7 @@ mutation CreateProject($input: ProjectCreateInput!) {
 `
 
 const mutationUpdateProject = `
-mutation UpdateProject($id: ID!, $input: ProjectUpdateInput!) {
+mutation UpdateProject($id: String!, $input: ProjectUpdateInput!) {
 	projectUpdate(id: $id, input: $input) {
 		success
 		project {
@@ -203,7 +203,7 @@ mutation CreateIssue($input: IssueCreateInput!) {
 `
 
 const mutationUpdateIssue = `
-mutation UpdateIssue($id: ID!, $input: IssueUpdateInput!) {
+mutation UpdateIssue($id: String!, $input: IssueUpdateInput!) {
 	issueUpdate(id: $id, input: $input) {
 		success
 		issue {
@@ -237,6 +237,21 @@ mutation CreateAttachment($input: AttachmentCreateInput!) {
 			url
 			subtitle
 			createdAt
+		}
+	}
+}
+`
+
+const mutationCreateProjectUpdate = `
+mutation CreateProjectUpdate($input: ProjectUpdateCreateInput!) {
+	projectUpdateCreate(input: $input) {
+		success
+		projectUpdate {
+			id
+			body
+			health
+			createdAt
+			updatedAt
 		}
 	}
 }

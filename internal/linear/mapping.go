@@ -152,3 +152,15 @@ func PRToAttachmentInput(pr *feature.PR, issueID string) AttachmentCreateInput {
 		Subtitle: subtitle,
 	}
 }
+
+// NoteToProjectUpdateInput converts a forge Note to a Linear ProjectUpdateCreateInput.
+func NoteToProjectUpdateInput(note *feature.Note, projectID string) ProjectUpdateCreateInput {
+	// Format the note with category marker
+	body := "**[forge-note: " + string(note.Category) + "]**\n\n" +
+		note.Content + "\n\n---\n_Added via forge feature tracking_"
+
+	return ProjectUpdateCreateInput{
+		ProjectID: projectID,
+		Body:      body,
+	}
+}

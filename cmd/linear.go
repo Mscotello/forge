@@ -410,6 +410,10 @@ func runLinearSync(cmd *cobra.Command, args []string) error {
 			fmt.Fprintf(os.Stderr, "  PRs linked: %d\n", result.PRsLinked)
 		}
 
+		if result.NotesSynced > 0 {
+			fmt.Fprintf(os.Stderr, "  Notes synced: %d\n", result.NotesSynced)
+		}
+
 		for _, errMsg := range result.Errors {
 			fmt.Fprintf(os.Stderr, "  Warning: %s\n", errMsg)
 		}

@@ -155,3 +155,19 @@ type AttachmentCreateInput struct {
 	URL      string `json:"url"`
 	Subtitle string `json:"subtitle,omitempty"`
 }
+
+// ProjectUpdate represents a Linear project update (status update/note).
+type ProjectUpdate struct {
+	ID        string    `json:"id"`
+	Body      string    `json:"body"`
+	Health    string    `json:"health"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// ProjectUpdateCreateInput represents input for creating a project update.
+type ProjectUpdateCreateInput struct {
+	ProjectID string `json:"projectId"`
+	Body      string `json:"body"`
+	Health    string `json:"health,omitempty"`
+}

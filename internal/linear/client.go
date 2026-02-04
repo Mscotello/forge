@@ -261,3 +261,23 @@ func (c *Client) CreateAttachment(ctx context.Context, input AttachmentCreateInp
 	}
 	return &resp.AttachmentCreate.Attachment, nil
 }
+
+// CreateProjectUpdate creates a project update (status note).
+func (c *Client) CreateProjectUpdate(ctx context.Context, input ProjectUpdateCreateInput) (*ProjectUpdate, error) {
+	req := graphql.NewRequest(mutationCreateProjectUpdate)
+	req.Var("input", input)
+
+	var resp struct {
+		ProjectUpdateCreate struct {
+			Success       bool          `json:"success"`
+			ProjectUpdate ProjectUpdate `json:"projectUpdate"`
+		} `json:"projectUpdateCreate"`
+	}
+	if err := c.do(ctx, req, &resp); err != nil {
+		return nil, err
+	}
+	if !resp.ProjectUpdateCreate.Success {
+		return nil, fmt.Errorf("failed to create project update")
+	}
+	return &resp.ProjectUpdateCreate.ProjectUpdate, nil
+}

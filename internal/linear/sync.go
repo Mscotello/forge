@@ -18,6 +18,7 @@ type SyncResult struct {
 	IssuesCreated  int      `json:"issues_created"`
 	IssuesUpdated  int      `json:"issues_updated"`
 	PRsLinked      int      `json:"prs_linked"`
+	NotesSynced    int      `json:"notes_synced"`
 	Errors         []string `json:"errors,omitempty"`
 }
 
@@ -152,6 +153,22 @@ func (s *Syncer) SyncFeature(ctx context.Context, f *feature.Feature) (*SyncResu
 		}
 	}
 
+	// Sync notes as project updates
+	if f.LinearProjectID != "" {
+		notes, err := s.db.ListUnsyncedNotes(f.ID)
+		if err != nil {
+			result.Errors = append(result.Errors, fmt.Sprintf("listing unsynced notes: %v", err))
+		} else {
+			for _, note := range notes {
+				if err := s.syncNote(ctx, &note, f.LinearProjectID); err != nil {
+					result.Errors = append(result.Errors, fmt.Sprintf("syncing note %d: %v", note.ID, err))
+				} else {
+					result.NotesSynced++
+				}
+			}
+		}
+	}
+
 	// Mark feature as synced
 	if err := s.db.SetLinearSynced(f.ID, true); err != nil {
 		result.Errors = append(result.Errors, fmt.Sprintf("marking feature synced: %v", err))
@@ -227,6 +244,22 @@ func (s *Syncer) syncPR(ctx context.Context, pr *feature.PR, issueID string) err
 	input := PRToAttachmentInput(pr, issueID)
 	_, err := s.client.CreateAttachment(ctx, input)
 	return err
+}
+
+// syncNote syncs a note as a project update to Linear.
+func (s *Syncer) syncNote(ctx context.Context, note *feature.Note, projectID string) error {
+	input := NoteToProjectUpdateInput(note, projectID)
+	update, err := s.client.CreateProjectUpdate(ctx, input)
+	if err != nil {
+		return err
+	}
+
+	// Store the Linear comment ID back to the note
+	if err := s.db.SetLinearCommentID(note.ID, update.ID); err != nil {
+		return fmt.Errorf("saving project update ID: %w", err)
+	}
+
+	return nil
 }
 
 // PullFeature pulls updates from Linear for a feature.
