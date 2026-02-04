@@ -22,11 +22,11 @@ type Team struct {
 
 // WorkflowState represents an issue workflow state.
 type WorkflowState struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Type     string `json:"type"` // backlog, unstarted, started, completed, canceled
-	Color    string `json:"color"`
-	Position int    `json:"position"`
+	ID       string  `json:"id"`
+	Name     string  `json:"name"`
+	Type     string  `json:"type"` // backlog, unstarted, started, completed, canceled
+	Color    string  `json:"color"`
+	Position float64 `json:"position"`
 }
 
 // Project represents a Linear project.
