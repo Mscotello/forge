@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/scotello/forge/internal/config"
+	"github.com/Mscotello/forge/internal/config"
 )
 
 // AuthStatus represents the Linear authentication status.

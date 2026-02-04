@@ -1,7 +1,7 @@
 package linear
 
 import (
-	"github.com/scotello/forge/internal/feature"
+	"github.com/Mscotello/forge/internal/feature"
 )
 
 // Status mapping between forge PhaseStatus and Linear WorkflowState types.

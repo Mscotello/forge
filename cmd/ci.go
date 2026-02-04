@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/scotello/forge/internal/ci"
-	"github.com/scotello/forge/internal/config"
-	"github.com/scotello/forge/internal/git"
+	"github.com/Mscotello/forge/internal/ci"
+	"github.com/Mscotello/forge/internal/config"
+	"github.com/Mscotello/forge/internal/git"
 	"github.com/spf13/cobra"
 )
 

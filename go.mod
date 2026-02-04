@@ -1,4 +1,4 @@
-module github.com/scotello/forge
+module github.com/Mscotello/forge
 
 go 1.25.6
 

@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/scotello/forge/cmd"
+	"github.com/Mscotello/forge/cmd"
 )
 
 func main() {

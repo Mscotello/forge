@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/scotello/forge/internal/feature"
+	"github.com/Mscotello/forge/internal/feature"
 )
 
 // SyncResult contains the results of a sync operation.

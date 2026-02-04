@@ -6,8 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/scotello/forge/internal/feature"
-	"github.com/scotello/forge/internal/mcp"
+	"github.com/Mscotello/forge/internal/feature"
+	"github.com/Mscotello/forge/internal/mcp"
 	"github.com/spf13/cobra"
 )
 

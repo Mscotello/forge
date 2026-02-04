@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/scotello/forge/internal/feature"
+	"github.com/Mscotello/forge/internal/feature"
 )
 
 // Server implements an MCP server over stdio.

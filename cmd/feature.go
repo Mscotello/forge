@@ -5,8 +5,8 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/scotello/forge/internal/feature"
-	"github.com/scotello/forge/internal/git"
+	"github.com/Mscotello/forge/internal/feature"
+	"github.com/Mscotello/forge/internal/git"
 	"github.com/spf13/cobra"
 )
 

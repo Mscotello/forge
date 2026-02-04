@@ -13,13 +13,13 @@ A CLI toolkit for automating development workflows, with deep integration for [C
 ## Installation
 
 ```bash
-go install github.com/scotello/forge@latest
+go install github.com/Mscotello/forge@latest
 ```
 
 Or build from source:
 
 ```bash
-git clone https://github.com/scotello/forge.git
+git clone https://github.com/Mscotello/forge.git
 cd forge
 go build -o forge
 ```

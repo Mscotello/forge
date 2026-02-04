@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/scotello/forge/internal/config"
-	"github.com/scotello/forge/internal/feature"
-	"github.com/scotello/forge/internal/linear"
+	"github.com/Mscotello/forge/internal/config"
+	"github.com/Mscotello/forge/internal/feature"
+	"github.com/Mscotello/forge/internal/linear"
 	"github.com/spf13/cobra"
 )
 

@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/scotello/forge/internal/feature"
-	"github.com/scotello/forge/internal/linear"
+	"github.com/Mscotello/forge/internal/feature"
+	"github.com/Mscotello/forge/internal/linear"
 )
 
 // callTool dispatches a tool call to the appropriate handler.
