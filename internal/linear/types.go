@@ -128,6 +128,7 @@ type IssueCreateInput struct {
 	TeamID      string  `json:"teamId"`
 	ProjectID   string  `json:"projectId,omitempty"`
 	StateID     string  `json:"stateId,omitempty"`
+	AssigneeID  string  `json:"assigneeId,omitempty"`
 	Priority    int     `json:"priority,omitempty"`
 	SortOrder   float64 `json:"sortOrder,omitempty"`
 }
@@ -137,6 +138,7 @@ type IssueUpdateInput struct {
 	Title       string  `json:"title,omitempty"`
 	Description string  `json:"description,omitempty"`
 	StateID     string  `json:"stateId,omitempty"`
+	AssigneeID  string  `json:"assigneeId,omitempty"`
 	Priority    int     `json:"priority,omitempty"`
 	SortOrder   float64 `json:"sortOrder,omitempty"`
 }

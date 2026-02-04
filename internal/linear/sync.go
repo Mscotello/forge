@@ -23,9 +23,10 @@ type SyncResult struct {
 
 // Syncer handles synchronization between forge and Linear.
 type Syncer struct {
-	client       *Client
-	db           *feature.DB
-	teamID       string
+	client         *Client
+	db             *feature.DB
+	teamID         string
+	userID         string
 	workflowStates []WorkflowState
 }
 
@@ -53,17 +54,30 @@ func NewSyncerFromConfig(db *feature.DB) (*Syncer, error) {
 	return NewSyncer(client, db, teamID), nil
 }
 
-// ensureWorkflowStates fetches and caches workflow states for the team.
-func (s *Syncer) ensureWorkflowStates(ctx context.Context) error {
-	if s.workflowStates != nil {
+// ensureInitialized fetches and caches workflow states and current user.
+func (s *Syncer) ensureInitialized(ctx context.Context) error {
+	if s.workflowStates != nil && s.userID != "" {
 		return nil
 	}
 
-	states, err := s.client.GetWorkflowStates(ctx, s.teamID)
-	if err != nil {
-		return fmt.Errorf("fetching workflow states: %w", err)
+	// Fetch current user for assignee
+	if s.userID == "" {
+		user, err := s.client.GetViewer(ctx)
+		if err != nil {
+			return fmt.Errorf("fetching current user: %w", err)
+		}
+		s.userID = user.ID
 	}
-	s.workflowStates = states
+
+	// Fetch workflow states
+	if s.workflowStates == nil {
+		states, err := s.client.GetWorkflowStates(ctx, s.teamID)
+		if err != nil {
+			return fmt.Errorf("fetching workflow states: %w", err)
+		}
+		s.workflowStates = states
+	}
+
 	return nil
 }
 
@@ -75,8 +89,8 @@ func (s *Syncer) SyncFeature(ctx context.Context, f *feature.Feature) (*SyncResu
 		FeatureName: f.Name,
 	}
 
-	// Ensure we have workflow states
-	if err := s.ensureWorkflowStates(ctx); err != nil {
+	// Ensure we have workflow states and user ID
+	if err := s.ensureInitialized(ctx); err != nil {
 		return nil, err
 	}
 
@@ -175,7 +189,7 @@ func (s *Syncer) updateProject(ctx context.Context, f *feature.Feature) (*Projec
 func (s *Syncer) syncPhase(ctx context.Context, p *feature.Phase, projectID string) (bool, error) {
 	if p.LinearIssueID == "" {
 		// Create new issue
-		input := PhaseToIssueInput(p, s.teamID, projectID, s.workflowStates)
+		input := PhaseToIssueInput(p, s.teamID, projectID, s.userID, s.workflowStates)
 		issue, err := s.client.CreateIssue(ctx, input)
 		if err != nil {
 			return false, err

@@ -79,12 +79,13 @@ func ProjectToFeatureUpdate(p *Project, f *feature.Feature) {
 }
 
 // PhaseToIssueInput converts a forge Phase to a Linear IssueCreateInput.
-func PhaseToIssueInput(p *feature.Phase, teamID, projectID string, states []WorkflowState) IssueCreateInput {
+func PhaseToIssueInput(p *feature.Phase, teamID, projectID, assigneeID string, states []WorkflowState) IssueCreateInput {
 	input := IssueCreateInput{
 		Title:       p.Name,
 		Description: p.Description,
 		TeamID:      teamID,
 		ProjectID:   projectID,
+		AssigneeID:  assigneeID,
 		SortOrder:   float64(p.PhaseNumber),
 	}
 
