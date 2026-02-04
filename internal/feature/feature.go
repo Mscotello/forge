@@ -25,74 +25,77 @@ func (db *DB) Create(f *Feature) error {
 	return nil
 }
 
+// scanFeature scans a feature from a row, handling nullable fields.
+func scanFeature(row interface{ Scan(...any) error }) (*Feature, error) {
+	f := &Feature{}
+	var closedAt, linearSyncedAt sql.NullTime
+	var linearSynced int
+
+	err := row.Scan(
+		&f.ID, &f.Name, &f.Description, &f.Branch, &f.WorktreePath, &f.GitRoot,
+		&f.Status, &f.CurrentPhase, &f.CreatedAt, &f.UpdatedAt, &closedAt,
+		&f.LinearProjectID, &linearSynced, &linearSyncedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if closedAt.Valid {
+		f.ClosedAt = &closedAt.Time
+	}
+	f.LinearSynced = linearSynced == 1
+	if linearSyncedAt.Valid {
+		f.LinearSyncedAt = &linearSyncedAt.Time
+	}
+
+	return f, nil
+}
+
+const featureColumns = `id, name, description, branch, worktree_path, git_root, status, current_phase, created_at, updated_at, closed_at, linear_project_id, linear_synced, linear_synced_at`
+
 // Get retrieves a feature by ID.
 func (db *DB) Get(id int64) (*Feature, error) {
-	f := &Feature{}
-	var closedAt sql.NullTime
-
-	err := db.conn.QueryRow(`
-		SELECT id, name, description, branch, worktree_path, git_root, status, current_phase, created_at, updated_at, closed_at
-		FROM features WHERE id = ?
-	`, id).Scan(&f.ID, &f.Name, &f.Description, &f.Branch, &f.WorktreePath, &f.GitRoot, &f.Status, &f.CurrentPhase, &f.CreatedAt, &f.UpdatedAt, &closedAt)
+	row := db.conn.QueryRow(`SELECT `+featureColumns+` FROM features WHERE id = ?`, id)
+	f, err := scanFeature(row)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("querying feature: %w", err)
 	}
-
-	if closedAt.Valid {
-		f.ClosedAt = &closedAt.Time
-	}
-
 	return f, nil
 }
 
 // GetByWorktree retrieves the active feature for a worktree path.
 func (db *DB) GetByWorktree(worktreePath string) (*Feature, error) {
-	f := &Feature{}
-	var closedAt sql.NullTime
-
-	err := db.conn.QueryRow(`
-		SELECT id, name, description, branch, worktree_path, git_root, status, current_phase, created_at, updated_at, closed_at
-		FROM features WHERE worktree_path = ? AND status = 'active'
+	row := db.conn.QueryRow(`
+		SELECT `+featureColumns+` FROM features
+		WHERE worktree_path = ? AND status = 'active'
 		ORDER BY created_at DESC LIMIT 1
-	`, worktreePath).Scan(&f.ID, &f.Name, &f.Description, &f.Branch, &f.WorktreePath, &f.GitRoot, &f.Status, &f.CurrentPhase, &f.CreatedAt, &f.UpdatedAt, &closedAt)
+	`, worktreePath)
+	f, err := scanFeature(row)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("querying feature: %w", err)
 	}
-
-	if closedAt.Valid {
-		f.ClosedAt = &closedAt.Time
-	}
-
 	return f, nil
 }
 
 // GetByName retrieves a feature by name.
 func (db *DB) GetByName(name string) (*Feature, error) {
-	f := &Feature{}
-	var closedAt sql.NullTime
-
-	err := db.conn.QueryRow(`
-		SELECT id, name, description, branch, worktree_path, git_root, status, current_phase, created_at, updated_at, closed_at
-		FROM features WHERE name = ?
+	row := db.conn.QueryRow(`
+		SELECT `+featureColumns+` FROM features WHERE name = ?
 		ORDER BY created_at DESC LIMIT 1
-	`, name).Scan(&f.ID, &f.Name, &f.Description, &f.Branch, &f.WorktreePath, &f.GitRoot, &f.Status, &f.CurrentPhase, &f.CreatedAt, &f.UpdatedAt, &closedAt)
+	`, name)
+	f, err := scanFeature(row)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("querying feature: %w", err)
 	}
-
-	if closedAt.Valid {
-		f.ClosedAt = &closedAt.Time
-	}
-
 	return f, nil
 }
 
@@ -102,15 +105,9 @@ func (db *DB) List(status FeatureStatus) ([]Feature, error) {
 	var err error
 
 	if status == "" {
-		rows, err = db.conn.Query(`
-			SELECT id, name, description, branch, worktree_path, git_root, status, current_phase, created_at, updated_at, closed_at
-			FROM features ORDER BY created_at DESC
-		`)
+		rows, err = db.conn.Query(`SELECT ` + featureColumns + ` FROM features ORDER BY created_at DESC`)
 	} else {
-		rows, err = db.conn.Query(`
-			SELECT id, name, description, branch, worktree_path, git_root, status, current_phase, created_at, updated_at, closed_at
-			FROM features WHERE status = ? ORDER BY created_at DESC
-		`, status)
+		rows, err = db.conn.Query(`SELECT `+featureColumns+` FROM features WHERE status = ? ORDER BY created_at DESC`, status)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("querying features: %w", err)
@@ -119,15 +116,11 @@ func (db *DB) List(status FeatureStatus) ([]Feature, error) {
 
 	var features []Feature
 	for rows.Next() {
-		f := Feature{}
-		var closedAt sql.NullTime
-		if err := rows.Scan(&f.ID, &f.Name, &f.Description, &f.Branch, &f.WorktreePath, &f.GitRoot, &f.Status, &f.CurrentPhase, &f.CreatedAt, &f.UpdatedAt, &closedAt); err != nil {
+		f, err := scanFeature(rows)
+		if err != nil {
 			return nil, fmt.Errorf("scanning feature: %w", err)
 		}
-		if closedAt.Valid {
-			f.ClosedAt = &closedAt.Time
-		}
-		features = append(features, f)
+		features = append(features, *f)
 	}
 
 	return features, rows.Err()
@@ -136,10 +129,16 @@ func (db *DB) List(status FeatureStatus) ([]Feature, error) {
 // Update updates a feature in the database.
 func (db *DB) Update(f *Feature) error {
 	f.UpdatedAt = time.Now()
+	linearSynced := 0
+	if f.LinearSynced {
+		linearSynced = 1
+	}
 	_, err := db.conn.Exec(`
-		UPDATE features SET name = ?, description = ?, branch = ?, status = ?, current_phase = ?, updated_at = ?, closed_at = ?
+		UPDATE features SET name = ?, description = ?, branch = ?, status = ?, current_phase = ?,
+		updated_at = ?, closed_at = ?, linear_project_id = ?, linear_synced = ?, linear_synced_at = ?
 		WHERE id = ?
-	`, f.Name, f.Description, f.Branch, f.Status, f.CurrentPhase, f.UpdatedAt, f.ClosedAt, f.ID)
+	`, f.Name, f.Description, f.Branch, f.Status, f.CurrentPhase, f.UpdatedAt, f.ClosedAt,
+		f.LinearProjectID, linearSynced, f.LinearSyncedAt, f.ID)
 	if err != nil {
 		return fmt.Errorf("updating feature: %w", err)
 	}
@@ -194,4 +193,49 @@ func (db *DB) ArchiveFeature(id int64) error {
 		return fmt.Errorf("archiving feature: %w", err)
 	}
 	return nil
+}
+
+// SetLinearProjectID sets the Linear project ID for a feature.
+func (db *DB) SetLinearProjectID(featureID int64, projectID string) error {
+	_, err := db.conn.Exec(`
+		UPDATE features SET linear_project_id = ?, updated_at = ?
+		WHERE id = ?
+	`, projectID, time.Now(), featureID)
+	if err != nil {
+		return fmt.Errorf("setting linear project id: %w", err)
+	}
+	return nil
+}
+
+// SetLinearSynced marks a feature as synced with Linear.
+func (db *DB) SetLinearSynced(featureID int64, synced bool) error {
+	now := time.Now()
+	syncedInt := 0
+	if synced {
+		syncedInt = 1
+	}
+	_, err := db.conn.Exec(`
+		UPDATE features SET linear_synced = ?, linear_synced_at = ?, updated_at = ?
+		WHERE id = ?
+	`, syncedInt, now, now, featureID)
+	if err != nil {
+		return fmt.Errorf("setting linear synced: %w", err)
+	}
+	return nil
+}
+
+// GetByLinearProjectID retrieves a feature by its Linear project ID.
+func (db *DB) GetByLinearProjectID(projectID string) (*Feature, error) {
+	row := db.conn.QueryRow(`
+		SELECT `+featureColumns+` FROM features WHERE linear_project_id = ?
+		ORDER BY created_at DESC LIMIT 1
+	`, projectID)
+	f, err := scanFeature(row)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("querying feature: %w", err)
+	}
+	return f, nil
 }

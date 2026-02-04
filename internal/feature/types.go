@@ -43,6 +43,11 @@ type Feature struct {
 	CreatedAt    time.Time     `json:"created_at"`
 	UpdatedAt    time.Time     `json:"updated_at"`
 	ClosedAt     *time.Time    `json:"closed_at,omitempty"`
+
+	// Linear integration fields
+	LinearProjectID string     `json:"linear_project_id,omitempty"`
+	LinearSynced    bool       `json:"linear_synced"`
+	LinearSyncedAt  *time.Time `json:"linear_synced_at,omitempty"`
 }
 
 // Phase represents a phase within a feature.
@@ -55,6 +60,10 @@ type Phase struct {
 	Status      PhaseStatus `json:"status"`
 	CreatedAt   time.Time   `json:"created_at"`
 	UpdatedAt   time.Time   `json:"updated_at"`
+
+	// Linear integration fields
+	LinearIssueID string `json:"linear_issue_id,omitempty"`
+	LinearSynced  bool   `json:"linear_synced"`
 }
 
 // PR represents a pull request linked to a phase.

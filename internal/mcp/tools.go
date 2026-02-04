@@ -214,5 +214,60 @@ func (s *Server) defineTools() []Tool {
 				Required: []string{"name"},
 			},
 		},
+		// Linear integration tools
+		{
+			Name:        "linear_status",
+			Description: "Check Linear integration connection status",
+			InputSchema: JSONSchema{
+				Type:       "object",
+				Properties: map[string]Property{},
+			},
+		},
+		{
+			Name:        "linear_sync",
+			Description: "Sync a feature to Linear, creating project and issues",
+			InputSchema: JSONSchema{
+				Type: "object",
+				Properties: map[string]Property{
+					"feature_name": {
+						Type:        "string",
+						Description: "Feature name to sync",
+					},
+				},
+				Required: []string{"feature_name"},
+			},
+		},
+		{
+			Name:        "linear_link",
+			Description: "Link an existing Linear project to a feature",
+			InputSchema: JSONSchema{
+				Type: "object",
+				Properties: map[string]Property{
+					"feature_name": {
+						Type:        "string",
+						Description: "Feature name",
+					},
+					"project_id": {
+						Type:        "string",
+						Description: "Linear project ID",
+					},
+				},
+				Required: []string{"feature_name", "project_id"},
+			},
+		},
+		{
+			Name:        "linear_issues",
+			Description: "List Linear issues for a feature's project",
+			InputSchema: JSONSchema{
+				Type: "object",
+				Properties: map[string]Property{
+					"feature_name": {
+						Type:        "string",
+						Description: "Feature name (must be linked to Linear)",
+					},
+				},
+				Required: []string{"feature_name"},
+			},
+		},
 	}
 }

@@ -117,5 +117,12 @@ func (db *DB) migrate() error {
 	// Add branch column if it doesn't exist (migration for existing databases)
 	db.conn.Exec(`ALTER TABLE features ADD COLUMN branch TEXT NOT NULL DEFAULT ''`)
 
+	// Add Linear integration columns (migration for existing databases)
+	db.conn.Exec(`ALTER TABLE features ADD COLUMN linear_project_id TEXT NOT NULL DEFAULT ''`)
+	db.conn.Exec(`ALTER TABLE features ADD COLUMN linear_synced INTEGER NOT NULL DEFAULT 0`)
+	db.conn.Exec(`ALTER TABLE features ADD COLUMN linear_synced_at DATETIME`)
+	db.conn.Exec(`ALTER TABLE phases ADD COLUMN linear_issue_id TEXT NOT NULL DEFAULT ''`)
+	db.conn.Exec(`ALTER TABLE phases ADD COLUMN linear_synced INTEGER NOT NULL DEFAULT 0`)
+
 	return nil
 }

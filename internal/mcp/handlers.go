@@ -1,11 +1,14 @@
 package mcp
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/scotello/forge/internal/feature"
+	"github.com/scotello/forge/internal/linear"
 )
 
 // callTool dispatches a tool call to the appropriate handler.
@@ -35,6 +38,15 @@ func (s *Server) callTool(name string, args map[string]any) (CallToolResult, err
 		return s.handleFeatureClose(args)
 	case "feature_archive":
 		return s.handleFeatureArchive(args)
+	// Linear integration tools
+	case "linear_status":
+		return s.handleLinearStatus(args)
+	case "linear_sync":
+		return s.handleLinearSync(args)
+	case "linear_link":
+		return s.handleLinearLink(args)
+	case "linear_issues":
+		return s.handleLinearIssues(args)
 	default:
 		return CallToolResult{}, fmt.Errorf("unknown tool: %s", name)
 	}
@@ -55,6 +67,7 @@ Track multi-phase feature development with phases and PR links.
 
 ## Available Tools
 
+### Feature Management
 - forge_help - This documentation
 - feature_list - List all features (filter by status: active, completed, archived)
 - feature_status - Get feature details as JSON
@@ -62,11 +75,19 @@ Track multi-phase feature development with phases and PR links.
 - feature_init - Initialize a new feature
 - feature_close - Mark feature as completed
 - feature_archive - Archive a completed feature
+
+### Phase Management
 - phase_list - List phases for a feature
 - phase_add - Add a new phase
 - phase_update - Update phase status (pending, in_progress, review, merged)
 - phase_doc - Get phase details as markdown
 - pr_link - Link a PR to a phase
+
+### Linear Integration
+- linear_status - Check Linear connection status
+- linear_sync - Sync feature to Linear (creates project and issues)
+- linear_link - Link existing Linear project to feature
+- linear_issues - List Linear issues for a feature
 
 ## Writing Good Phase Descriptions
 
@@ -117,6 +138,66 @@ curl -H "Authorization: Bearer <token>" localhost:8080/api/protected
 5. After merge: phase_update status to "merged"
 6. Complete: feature_close when all phases done
 7. Archive: feature_archive to hide from default list
+
+## Linear Integration
+
+Forge integrates with Linear (linear.app) for team collaboration. Features sync as
+Linear Projects, and phases sync as Linear Issues within those projects.
+
+### Setup (CLI required)
+
+Before using Linear tools, the user must configure authentication via CLI:
+` + "```" + `bash
+forge linear auth    # Interactive setup - prompts for API key and team
+forge linear status  # Verify connection
+` + "```" + `
+
+API keys are obtained from Linear Settings > API > Personal API keys.
+
+### Data Mapping
+
+| Forge | Linear |
+|-------|--------|
+| Feature | Project |
+| Phase | Issue |
+| Phase status | Workflow state |
+| PR | Attachment |
+
+### Using Linear Tools
+
+**Check connection status:**
+` + "```" + `json
+{"name": "linear_status", "arguments": {}}
+` + "```" + `
+Returns: connected status, user info, team info
+
+**Sync feature to Linear:**
+` + "```" + `json
+{"name": "linear_sync", "arguments": {"feature_name": "my-feature"}}
+` + "```" + `
+Creates a Linear project (if not linked) and syncs all phases as issues.
+Returns: project URL, issues created/updated count
+
+**Link existing Linear project:**
+` + "```" + `json
+{"name": "linear_link", "arguments": {"feature_name": "my-feature", "project_id": "abc123"}}
+` + "```" + `
+Associates a feature with an existing Linear project.
+
+**List Linear issues:**
+` + "```" + `json
+{"name": "linear_issues", "arguments": {"feature_name": "my-feature"}}
+` + "```" + `
+Returns all issues from the linked Linear project.
+
+### Linear Workflow
+
+1. User runs ` + "`forge linear auth`" + ` to configure (one-time setup)
+2. Create feature: feature_init
+3. Add phases: phase_add with descriptions
+4. Sync to Linear: linear_sync - creates project and issues
+5. Team collaborates in Linear
+6. Sync updates: linear_sync again to push local changes
 `
 
 func (s *Server) handleForgeHelp(args map[string]any) (CallToolResult, error) {
@@ -483,5 +564,125 @@ func (s *Server) handleFeatureArchive(args map[string]any) (CallToolResult, erro
 
 	return CallToolResult{
 		Content: []ContentBlock{TextContent(fmt.Sprintf("Archived feature %q", name))},
+	}, nil
+}
+
+// Linear integration handlers
+
+func (s *Server) handleLinearStatus(args map[string]any) (CallToolResult, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	status, err := linear.GetAuthStatus(ctx)
+	if err != nil {
+		return CallToolResult{}, fmt.Errorf("getting status: %w", err)
+	}
+
+	data, _ := json.MarshalIndent(status, "", "  ")
+	return CallToolResult{
+		Content: []ContentBlock{TextContent(string(data))},
+	}, nil
+}
+
+func (s *Server) handleLinearSync(args map[string]any) (CallToolResult, error) {
+	featureName := getString(args, "feature_name")
+	if featureName == "" {
+		return CallToolResult{}, fmt.Errorf("feature_name is required")
+	}
+
+	f, err := s.db.GetByName(featureName)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+	if f == nil {
+		return CallToolResult{}, fmt.Errorf("feature not found: %s", featureName)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	syncer, err := linear.NewSyncerFromConfig(s.db)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+
+	result, err := syncer.SyncFeature(ctx, f)
+	if err != nil {
+		return CallToolResult{}, fmt.Errorf("syncing feature: %w", err)
+	}
+
+	data, _ := json.MarshalIndent(result, "", "  ")
+	return CallToolResult{
+		Content: []ContentBlock{TextContent(string(data))},
+	}, nil
+}
+
+func (s *Server) handleLinearLink(args map[string]any) (CallToolResult, error) {
+	featureName := getString(args, "feature_name")
+	projectID := getString(args, "project_id")
+
+	if featureName == "" || projectID == "" {
+		return CallToolResult{}, fmt.Errorf("feature_name and project_id are required")
+	}
+
+	f, err := s.db.GetByName(featureName)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+	if f == nil {
+		return CallToolResult{}, fmt.Errorf("feature not found: %s", featureName)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	syncer, err := linear.NewSyncerFromConfig(s.db)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+
+	if err := syncer.LinkFeature(ctx, f, projectID); err != nil {
+		return CallToolResult{}, fmt.Errorf("linking feature: %w", err)
+	}
+
+	return CallToolResult{
+		Content: []ContentBlock{TextContent(fmt.Sprintf("Linked feature %q to Linear project %s", featureName, projectID))},
+	}, nil
+}
+
+func (s *Server) handleLinearIssues(args map[string]any) (CallToolResult, error) {
+	featureName := getString(args, "feature_name")
+	if featureName == "" {
+		return CallToolResult{}, fmt.Errorf("feature_name is required")
+	}
+
+	f, err := s.db.GetByName(featureName)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+	if f == nil {
+		return CallToolResult{}, fmt.Errorf("feature not found: %s", featureName)
+	}
+
+	if f.LinearProjectID == "" {
+		return CallToolResult{}, fmt.Errorf("feature not linked to Linear (use linear_sync first)")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	client, err := linear.ClientFromConfig()
+	if err != nil {
+		return CallToolResult{}, err
+	}
+
+	issues, err := client.GetProjectIssues(ctx, f.LinearProjectID)
+	if err != nil {
+		return CallToolResult{}, fmt.Errorf("fetching issues: %w", err)
+	}
+
+	data, _ := json.MarshalIndent(issues, "", "  ")
+	return CallToolResult{
+		Content: []ContentBlock{TextContent(string(data))},
 	}, nil
 }
