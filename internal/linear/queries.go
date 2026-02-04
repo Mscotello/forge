@@ -29,7 +29,7 @@ query Teams {
 `
 
 const queryTeam = `
-query Team($id: String!) {
+query Team($id: ID!) {
 	team(id: $id) {
 		id
 		name
@@ -40,7 +40,7 @@ query Team($id: String!) {
 `
 
 const queryWorkflowStates = `
-query WorkflowStates($teamId: String!) {
+query WorkflowStates($teamId: ID!) {
 	workflowStates(filter: { team: { id: { eq: $teamId } } }) {
 		nodes {
 			id
@@ -54,7 +54,7 @@ query WorkflowStates($teamId: String!) {
 `
 
 const queryIssue = `
-query Issue($id: String!) {
+query Issue($id: ID!) {
 	issue(id: $id) {
 		id
 		identifier
@@ -94,7 +94,7 @@ query Issue($id: String!) {
 `
 
 const queryProject = `
-query Project($id: String!) {
+query Project($id: ID!) {
 	project(id: $id) {
 		id
 		name
@@ -110,7 +110,7 @@ query Project($id: String!) {
 `
 
 const queryProjectIssues = `
-query ProjectIssues($projectId: String!) {
+query ProjectIssues($projectId: ID!) {
 	project(id: $projectId) {
 		issues {
 			nodes {
@@ -161,7 +161,7 @@ mutation CreateProject($input: ProjectCreateInput!) {
 `
 
 const mutationUpdateProject = `
-mutation UpdateProject($id: String!, $input: ProjectUpdateInput!) {
+mutation UpdateProject($id: ID!, $input: ProjectUpdateInput!) {
 	projectUpdate(id: $id, input: $input) {
 		success
 		project {
@@ -203,7 +203,7 @@ mutation CreateIssue($input: IssueCreateInput!) {
 `
 
 const mutationUpdateIssue = `
-mutation UpdateIssue($id: String!, $input: IssueUpdateInput!) {
+mutation UpdateIssue($id: ID!, $input: IssueUpdateInput!) {
 	issueUpdate(id: $id, input: $input) {
 		success
 		issue {
