@@ -33,6 +33,22 @@ Phase descriptions should be self-contained implementation plans that allow an a
 - Code patterns or snippets
 - Test/verification steps
 
+### Linear Integration (`forge linear`)
+- `forge linear auth` - Configure API key and team
+- `forge linear status` - Check connection status
+- `forge linear teams` - List available teams
+- `forge linear sync` - Sync current feature to Linear
+- `forge linear sync --name <feature>` - Sync specific feature
+- `forge linear sync --all` - Sync all active features
+- `forge linear link <project-id>` - Link existing Linear project
+- `forge linear unlink` - Remove Linear association
+- `forge linear open` - Open project in browser
+- `forge linear enable/disable` - Toggle integration
+
+### Claude Integration (`forge claude`)
+- `forge claude init` - Add forge instructions to ./CLAUDE.md
+- `forge claude init --global` - Add to ~/.claude/CLAUDE.md
+
 ### MCP Server (`forge mcp`)
 - `forge mcp serve` - Start MCP server on stdin/stdout
 - `forge mcp usage` - Show detailed MCP tool documentation
@@ -112,3 +128,28 @@ When adding a new command, create a corresponding skill in `skills/`.
 Skills help Claude Code use forge commands effectively.
 
 See `skills/forge-wt.md` for the pattern.
+
+## Maintaining Claude Instructions
+
+The file `cmd/claude_instructions.md` is embedded into the binary and installed via `forge claude init`.
+
+**When to update:**
+- Adding new commands or MCP tools
+- Changing workflows or best practices
+- Fixing common user issues
+- Adding new integrations (e.g., Linear features)
+
+**How to update:**
+1. Edit `cmd/claude_instructions.md`
+2. Rebuild: `go build -o forge && go install`
+3. Test: `forge claude init --global` (will say "already present" if unchanged)
+4. Users get updates by running `forge claude init` again
+
+**What to include:**
+- Quick reference for all commands
+- Workflow guidance (starting, working, completing features)
+- MCP tool list for Claude Code users
+- Common issues and solutions
+- Best practices
+
+Keep it concise - this goes into CLAUDE.md files that Claude reads on every session.
