@@ -21,6 +21,13 @@ forge feature phase show <n>        # View phase details
 # PR tracking
 forge feature pr link <phase> <url> # Link PR to phase
 
+# Notes (context, learnings, decisions)
+forge feature note add "Note content"          # Add note
+forge feature note add -c learning "Content"   # With category
+forge feature note list                        # List all notes
+forge feature note show <id>                   # View specific note
+forge feature note rm <id>                     # Delete note
+
 # Linear sync (if configured)
 forge linear sync                   # Sync current feature to Linear
 forge linear sync --name <feature>  # Sync specific feature
@@ -57,6 +64,22 @@ go test ./...
 3. After merge: `forge feature phase status 1 merged`
 4. Move to next phase
 
+### Capturing Notes
+
+Notes capture context, learnings, and decisions during development. They sync to Linear as project updates.
+
+**Categories:**
+- `context` (default) - Implementation context, environment details
+- `learning` - Insights discovered during development
+- `decision` - Architectural or design decisions made
+- `claude-md` - Information useful for CLAUDE.md files
+
+```bash
+forge feature note add "Discovered the API uses cursor-based pagination"
+forge feature note add -c decision "Using JWT instead of sessions for auth"
+forge feature note add -c learning "GraphQL mutations need String! for IDs, not ID!"
+```
+
 ### Completing a Feature
 
 1. Ensure all phases are merged
@@ -70,6 +93,7 @@ When using Claude Code, forge provides MCP tools:
 - `feature_init`, `feature_status`, `feature_list`, `feature_close`, `feature_archive`
 - `phase_add`, `phase_update`, `phase_desc`, `phase_list`, `phase_doc`
 - `pr_link`
+- `note_add`, `note_list` - Capture context and learnings
 - `linear_sync`, `linear_status`, `linear_link`, `linear_issues`
 - `forge_help` - Full documentation
 
@@ -108,7 +132,8 @@ Only one feature per worktree. Use `forge feature list` to see all features and 
 2. **Detailed phase descriptions** - Enable async work across sessions
 3. **Link PRs immediately** - Maintains traceability
 4. **Update status promptly** - Keeps Linear in sync
-5. **Close completed features** - Prevents clutter
+5. **Capture notes** - Document learnings and decisions for future reference
+6. **Close completed features** - Prevents clutter
 
 ## Data Storage
 

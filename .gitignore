@@ -8,3 +8,7 @@ forge
 
 # OS
 .DS_Store
+
+# Local config (may contain API keys)
+.mcp.json
+.claude/
