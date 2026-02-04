@@ -226,6 +226,44 @@ func (s *Server) defineTools() []Tool {
 				Required: []string{"feature_name", "phase_number", "url"},
 			},
 		},
+		// Note tools
+		{
+			Name:        "note_add",
+			Description: "Add a note to a feature for capturing context, learnings, or decisions",
+			InputSchema: JSONSchema{
+				Type: "object",
+				Properties: map[string]Property{
+					"feature_name": {
+						Type:        "string",
+						Description: "Feature name",
+					},
+					"content": {
+						Type:        "string",
+						Description: "Note content",
+					},
+					"category": {
+						Type:        "string",
+						Description: "Note category: context (default), learning, claude-md, decision",
+						Enum:        []string{"context", "learning", "claude-md", "decision"},
+					},
+				},
+				Required: []string{"feature_name", "content"},
+			},
+		},
+		{
+			Name:        "note_list",
+			Description: "List all notes for a feature",
+			InputSchema: JSONSchema{
+				Type: "object",
+				Properties: map[string]Property{
+					"feature_name": {
+						Type:        "string",
+						Description: "Feature name",
+					},
+				},
+				Required: []string{"feature_name"},
+			},
+		},
 		{
 			Name:        "feature_close",
 			Description: "Mark a feature as completed",

@@ -38,6 +38,10 @@ func (s *Server) callTool(name string, args map[string]any) (CallToolResult, err
 		return s.handlePhaseDoc(args)
 	case "pr_link":
 		return s.handlePRLink(args)
+	case "note_add":
+		return s.handleNoteAdd(args)
+	case "note_list":
+		return s.handleNoteList(args)
 	case "feature_close":
 		return s.handleFeatureClose(args)
 	case "feature_archive":
@@ -92,6 +96,10 @@ Track multi-phase feature development with phases and PR links.
 - feature_desc - Update a feature's description
 - phase_desc - Update a phase's description
 
+### Notes
+- note_add - Add a note to a feature (captures context, learnings, decisions)
+- note_list - List all notes for a feature
+
 ### Linear Integration
 - linear_status - Check Linear connection status
 - linear_sync - Sync feature to Linear (creates project and issues)
@@ -143,10 +151,37 @@ curl -H "Authorization: Bearer <token>" localhost:8080/api/protected
 1. Initialize: feature_init with name, worktree_path, git_root
 2. Add phases: phase_add with detailed descriptions
 3. Work on phase: phase_update status to "in_progress"
-4. Create PR: pr_link to associate PR with phase
-5. After merge: phase_update status to "merged"
-6. Complete: feature_close when all phases done
-7. Archive: feature_archive to hide from default list
+4. Add notes: note_add to capture context, learnings, decisions
+5. Create PR: pr_link to associate PR with phase
+6. After merge: phase_update status to "merged"
+7. Complete: feature_close when all phases done
+8. Archive: feature_archive to hide from default list
+
+## Notes
+
+Notes capture context, learnings, and decisions during development. Use them to:
+- Document discoveries that should persist across sessions
+- Capture content for CLAUDE.md files
+- Record architectural decisions and their rationale
+
+### Categories
+
+- **context** (default): Background information, requirements, constraints
+- **learning**: Things discovered during implementation
+- **claude-md**: Content to add to project CLAUDE.md
+- **decision**: Architectural/design decisions made
+
+### Example
+
+` + "```" + `json
+{"name": "note_add", "arguments": {
+  "feature_name": "my-feature",
+  "content": "Discovered that the API uses pagination with cursor-based tokens",
+  "category": "learning"
+}}
+` + "```" + `
+
+Notes sync to Linear as project comments when using linear_sync.
 
 ## Linear Integration
 
@@ -591,6 +626,76 @@ func (s *Server) handlePRLink(args map[string]any) (CallToolResult, error) {
 	}
 
 	data, _ := json.MarshalIndent(pr, "", "  ")
+	return CallToolResult{
+		Content: []ContentBlock{TextContent(string(data))},
+	}, nil
+}
+
+func (s *Server) handleNoteAdd(args map[string]any) (CallToolResult, error) {
+	featureName := getString(args, "feature_name")
+	content := getString(args, "content")
+	category := getString(args, "category")
+
+	if featureName == "" || content == "" {
+		return CallToolResult{}, fmt.Errorf("feature_name and content are required")
+	}
+
+	if category == "" {
+		category = "context"
+	}
+
+	// Validate category
+	noteCategory := feature.NoteCategory(category)
+	switch noteCategory {
+	case feature.NoteCategoryContext, feature.NoteCategoryLearning, feature.NoteCategoryClaudeMD, feature.NoteCategoryDecision:
+		// valid
+	default:
+		return CallToolResult{}, fmt.Errorf("invalid category %q (valid: context, learning, claude-md, decision)", category)
+	}
+
+	f, err := s.db.GetByName(featureName)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+	if f == nil {
+		return CallToolResult{}, fmt.Errorf("feature not found: %s", featureName)
+	}
+
+	note := &feature.Note{
+		FeatureID: f.ID,
+		Content:   content,
+		Category:  noteCategory,
+	}
+	if err := s.db.AddNote(note); err != nil {
+		return CallToolResult{}, err
+	}
+
+	data, _ := json.MarshalIndent(note, "", "  ")
+	return CallToolResult{
+		Content: []ContentBlock{TextContent(string(data))},
+	}, nil
+}
+
+func (s *Server) handleNoteList(args map[string]any) (CallToolResult, error) {
+	featureName := getString(args, "feature_name")
+	if featureName == "" {
+		return CallToolResult{}, fmt.Errorf("feature_name is required")
+	}
+
+	f, err := s.db.GetByName(featureName)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+	if f == nil {
+		return CallToolResult{}, fmt.Errorf("feature not found: %s", featureName)
+	}
+
+	notes, err := s.db.ListNotes(f.ID)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+
+	data, _ := json.MarshalIndent(notes, "", "  ")
 	return CallToolResult{
 		Content: []ContentBlock{TextContent(string(data))},
 	}, nil
