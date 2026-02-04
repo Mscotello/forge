@@ -30,6 +30,10 @@ func (s *Server) callTool(name string, args map[string]any) (CallToolResult, err
 		return s.handlePhaseAdd(args)
 	case "phase_update":
 		return s.handlePhaseUpdate(args)
+	case "feature_desc":
+		return s.handleFeatureDesc(args)
+	case "phase_desc":
+		return s.handlePhaseDesc(args)
 	case "phase_doc":
 		return s.handlePhaseDoc(args)
 	case "pr_link":
@@ -80,8 +84,13 @@ Track multi-phase feature development with phases and PR links.
 - phase_list - List phases for a feature
 - phase_add - Add a new phase
 - phase_update - Update phase status (pending, in_progress, review, merged)
+- phase_desc - Update phase description
 - phase_doc - Get phase details as markdown
 - pr_link - Link a PR to a phase
+
+### Description Updates
+- feature_desc - Update a feature's description
+- phase_desc - Update a phase's description
 
 ### Linear Integration
 - linear_status - Check Linear connection status
@@ -431,6 +440,72 @@ func (s *Server) handlePhaseUpdate(args map[string]any) (CallToolResult, error) 
 
 	return CallToolResult{
 		Content: []ContentBlock{TextContent(fmt.Sprintf("Updated phase %d to %s", phaseNum, status))},
+	}, nil
+}
+
+func (s *Server) handleFeatureDesc(args map[string]any) (CallToolResult, error) {
+	name := getString(args, "name")
+	description := getString(args, "description")
+
+	if name == "" || description == "" {
+		return CallToolResult{}, fmt.Errorf("name and description are required")
+	}
+
+	f, err := s.db.GetByName(name)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+	if f == nil {
+		return CallToolResult{}, fmt.Errorf("feature not found: %s", name)
+	}
+
+	f.Description = description
+	if err := s.db.Update(f); err != nil {
+		return CallToolResult{}, err
+	}
+
+	return CallToolResult{
+		Content: []ContentBlock{TextContent(fmt.Sprintf("Updated description for feature %q", name))},
+	}, nil
+}
+
+func (s *Server) handlePhaseDesc(args map[string]any) (CallToolResult, error) {
+	featureName := getString(args, "feature_name")
+	phaseNumStr := getString(args, "phase_number")
+	description := getString(args, "description")
+
+	if featureName == "" || phaseNumStr == "" || description == "" {
+		return CallToolResult{}, fmt.Errorf("feature_name, phase_number, and description are required")
+	}
+
+	phaseNum, err := strconv.Atoi(phaseNumStr)
+	if err != nil {
+		return CallToolResult{}, fmt.Errorf("invalid phase_number: %w", err)
+	}
+
+	f, err := s.db.GetByName(featureName)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+	if f == nil {
+		return CallToolResult{}, fmt.Errorf("feature not found: %s", featureName)
+	}
+
+	phase, err := s.db.GetPhaseByNumber(f.ID, phaseNum)
+	if err != nil {
+		return CallToolResult{}, err
+	}
+	if phase == nil {
+		return CallToolResult{}, fmt.Errorf("phase %d not found", phaseNum)
+	}
+
+	phase.Description = description
+	if err := s.db.UpdatePhase(phase); err != nil {
+		return CallToolResult{}, err
+	}
+
+	return CallToolResult{
+		Content: []ContentBlock{TextContent(fmt.Sprintf("Updated description for phase %d", phaseNum))},
 	}, nil
 }
 

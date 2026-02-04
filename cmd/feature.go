@@ -87,6 +87,18 @@ If a branch name is provided, updates the feature to use that branch.`,
 	RunE: runFeatureBranch,
 }
 
+var featureDescCmd = &cobra.Command{
+	Use:   "desc <description>",
+	Short: "Update feature description",
+	Long: `Update the description of the current feature.
+
+The description should provide a high-level overview of what the feature
+accomplishes and any key architectural decisions.`,
+	Example: `  forge feature desc "Implement OAuth2 authentication with JWT tokens"`,
+	Args:    cobra.ExactArgs(1),
+	RunE:    runFeatureDesc,
+}
+
 var phaseCmd = &cobra.Command{
 	Use:   "phase",
 	Short: "Manage feature phases",
@@ -197,6 +209,7 @@ func init() {
 	featureCmd.AddCommand(featureCloseCmd)
 	featureCmd.AddCommand(featureArchiveCmd)
 	featureCmd.AddCommand(featureBranchCmd)
+	featureCmd.AddCommand(featureDescCmd)
 	featureCmd.AddCommand(phaseCmd)
 	featureCmd.AddCommand(prCmd)
 
@@ -469,6 +482,29 @@ func runFeatureBranch(cmd *cobra.Command, args []string) error {
 	}
 
 	fmt.Fprintf(os.Stderr, "Set branch to %s\n", branch)
+	return nil
+}
+
+func runFeatureDesc(cmd *cobra.Command, args []string) error {
+	description := args[0]
+
+	db, err := openDB()
+	if err != nil {
+		return fmt.Errorf("opening database: %w", err)
+	}
+	defer db.Close()
+
+	f, err := getCurrentFeature(db)
+	if err != nil {
+		return err
+	}
+
+	f.Description = description
+	if err := db.Update(f); err != nil {
+		return fmt.Errorf("updating feature: %w", err)
+	}
+
+	fmt.Fprintf(os.Stderr, "Updated feature description\n")
 	return nil
 }
 

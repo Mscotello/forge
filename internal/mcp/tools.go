@@ -143,6 +143,46 @@ func (s *Server) defineTools() []Tool {
 			},
 		},
 		{
+			Name:        "feature_desc",
+			Description: "Update a feature's description",
+			InputSchema: JSONSchema{
+				Type: "object",
+				Properties: map[string]Property{
+					"name": {
+						Type:        "string",
+						Description: "Feature name",
+					},
+					"description": {
+						Type:        "string",
+						Description: "New description for the feature",
+					},
+				},
+				Required: []string{"name", "description"},
+			},
+		},
+		{
+			Name:        "phase_desc",
+			Description: "Update a phase's description",
+			InputSchema: JSONSchema{
+				Type: "object",
+				Properties: map[string]Property{
+					"feature_name": {
+						Type:        "string",
+						Description: "Feature name",
+					},
+					"phase_number": {
+						Type:        "string",
+						Description: "Phase number",
+					},
+					"description": {
+						Type:        "string",
+						Description: "New description for the phase",
+					},
+				},
+				Required: []string{"feature_name", "phase_number", "description"},
+			},
+		},
+		{
 			Name:        "phase_doc",
 			Description: "Get phase documentation as markdown",
 			InputSchema: JSONSchema{
